@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AirStrings · Play with your hands</title>
+<meta name="description" content="Pinch your fingers to draw a string in midair, then swipe through it to hear it ring. AirStrings works with a webcam, a mouse, or the number keys.">
+<meta property="og:title" content="AirStrings">
+<meta property="og:description" content="Draw strings in midair with your fingers. Sweep through them to play.">
+<meta name="theme-color" content="#111212">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main>
+<header>
+ <h1><svg viewBox="0 0 42 36" aria-hidden="true"><path d="M2 22Q10 0 17 18T32 14M5 26Q13 4 20 22T35 18M8 30Q16 8 23 26T38 22" /></svg>AirStrings</h1>
+ <nav>
+ <button id="undo" aria-label="Undo" title="Remove last string"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10c4 0 6 2 6 6v3"/></svg><span>Undo</span></button>
+ <button id="clear" aria-label="Clear" title="Clear all strings"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span>Clear</span></button>
+ <button id="rack" aria-label="Reset layout" title="Restore the eight video strings"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.5 10a8 8 0 1 1 1 7"/></svg><span>Reset layout</span></button>
+ <button id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>Start camera</span></button>
+ </nav>
+</header>
+<video muted playsinline aria-hidden="true"></video>
+<section>
+ <canvas width="1280" height="720" aria-label="Click or sweep across strings to play. Drag to draw."></canvas>
+ <div class="hud"><span id="info" role="status">Mouse mode</span><span id="count">8 strings</span></div>
+ <div class="marks" aria-hidden="true"></div>
+</section>
+<footer>
+ <label class="tune">Tuning<select id="mode" title="Pitch scale for new strings"><option value="clip">Video tuning</option><option value="free">Pentatonic</option></select></label>
+ <div class="mix">
+ <label><svg viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>Echo <input id="echo" type="range" min="0" max="100" value="52"><output for="echo" id="echoValue">52</output></label>
+ <label><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>Volume <input id="volume" type="range" min="0" max="100" value="48"><output for="volume" id="volumeValue">48</output></label>
+ </div>
+</footer>
+<aside><span id="help">Sweep across strings to play. Drag to draw a new one.</span><span class="keys"><kbd>1</kbd>–<kbd>4</kbd> Left &nbsp; <kbd>5</kbd>–<kbd>8</kbd> Right</span></aside>
+</main><script type="module" src="app.js"></script></body></html>
