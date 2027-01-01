@@ -81,31 +81,59 @@ function stop(){
  hands=[];draft=null;step=tracking();frame=-1;$('#start span').textContent='Start camera'
  info.textContent='Mouse mode';help.textContent=original
 }
+async function prepareTracker(){
+ const base=new URL('.',import.meta.url).href
+ info.textContent='Loading hand tracking…'
+ const {FilesetResolver,HandLandmarker}=await import('./vision_bundle.js')
+ const files=await FilesetResolver.forVisionTasks(base.slice(0,-1))
+ info.textContent='Loading hand model…'
+ const response=await fetch(base+'hand_landmarker.task',{signal:AbortSignal.timeout(30000)})
+ if(!response.ok)throw new Error('Hand model returned HTTP '+response.status)
+ const modelAssetBuffer=new Uint8Array(await response.arrayBuffer())
+ if(modelAssetBuffer.byteLength!==7819105)throw new Error('Incomplete hand model')
+ info.textContent='Starting hand tracking…'
+ return HandLandmarker.createFromOptions(files,{
+  baseOptions:{modelAssetBuffer,delegate:'CPU'},runningMode:'VIDEO',numHands:2,
+  minHandDetectionConfidence:.63,minHandPresenceConfidence:.59,minTrackingConfidence:.60
+ })
+}
 start.onclick=async()=>{
  if(live)return stop()
- sound();start.disabled=true
- let stage='Hand tracker download failed. Check internet access and retry.'
+ start.disabled=true
+ let cameraReady=false
  try{
-  info.textContent='Loading hand tracker…'
-  if(!tracker){
-   const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14'
-   const {FilesetResolver,HandLandmarker}=await import(base+'/vision_bundle.mjs')
-   tracker=await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(base+'/wasm'),{
-    baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:2,
-    minHandDetectionConfidence:.63,minHandPresenceConfidence:.59,minTrackingConfidence:.60})
-  }
-  stage='Camera unavailable. Allow camera access and close other camera apps.'
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Open the HTTPS site in a full browser tab.')
   info.textContent='Waiting for camera permission…'
   video.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false})
-  await video.play();live=true
+  await video.play()
+  cameraReady=true
+  if(!tracker)tracker=await prepareTracker()
+  if(!video.srcObject?.active)throw new Error('Camera disconnected')
+  live=true
   document.body.classList.add('live')
   lastVideoFrame=performance.now()
   if(video.requestVideoFrameCallback)frameCallback=video.requestVideoFrameCallback(markFrame)
   $('#start span').textContent='Stop camera'
-  help.textContent='Pinch, stretch and release to draw. Sweep your fingers across the strings to play.'
+  help.textContent='Pinch, stretch and release to draw. Sweep your fingers across a string to play.'
   video.srcObject.getVideoTracks()[0].onended=stop
- }catch(err){console.error(err);stop();info.textContent=stage}
- finally{start.disabled=false}
+ }catch(err){
+  const stage=info.textContent
+  console.error(stage,err)
+  stop()
+  const cameraMessages={
+   NotAllowedError:'Camera blocked. Allow camera access in site permissions.',
+   NotFoundError:'No camera found. Connect your camera and retry.',
+   NotReadableError:'Camera unavailable. Close other camera apps and retry.'
+  }
+  if(!cameraReady)info.textContent=cameraMessages[err.name]||err.message
+  else{
+   const detail=String(err.message||err.name).slice(0,150)
+   if(stage==='Loading hand tracking…')info.textContent='Missing tracker. Check vision_bundle.js.'
+   else if(stage==='Loading hand model…')info.textContent='Hand model failed. Check hand_landmarker.task.'
+   else info.textContent='Tracker startup failed. Check the WebAssembly files and WebGL.'
+   help.textContent=detail
+  }
+ }finally{start.disabled=false}
 }
 function track(now){
  const res=step(tracker.detectForVideo(video,now),now,strings,play)
@@ -123,7 +151,7 @@ function render(now){
   const id=fallback?video.currentTime:stamp
   if(id!==frame&&(fallback||stamp>0)){
    frame=id
-   try{track(now)}catch(e){console.error(e);stop();info.textContent='Tracking interrupted · Restart camera'}
+   try{track(now)}catch(e){console.error(e);tracker?.close();tracker=null;stop();info.textContent='Tracking interrupted · Restart camera'}
   }
  }else backdrop(now)
  if(!strings.length&&!drag&&!draft)empty()
