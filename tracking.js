@@ -69,7 +69,7 @@ export function tracking(){
     }
     trail[i]=path
    }
-   return {pts,side,pos,v,id:prev?.id??serial++,time:now,pinch,count,wanted,trail,
+   return {pts,raw,side,pos,v,id:prev?.id??serial++,time:now,pinch,count,wanted,trail,
     center:pinch&&!wanted?prev.center:lerp(pts[4],pts[8],.5),prev,anchors:prev?.anchors||new Map()}
   }).sort((a,b)=>a.id-b.id)
   const missing=old.filter((_,j)=>!match.includes(j))
@@ -81,20 +81,21 @@ export function tracking(){
   for(const h of hands){
    const prev=h.prev
    delete h.prev
-   if(drawing||!prev||prev.pinch||prev.wanted||now-prev.time>100){h.anchors.clear();continue}
+   if(drawing||!prev||prev.pinch||prev.wanted||now-prev.time>155){h.anchors.clear();continue}
    for(const i of tips){
     const a=prev.pts[i],b=h.pts[i],speed=dist(a,b)
     const open=dist(b,h.pts[0])>dist(h.pts[i-2],h.pts[0])
-    if(!open||speed>Math.max(135,span(h.pts)*1.55)){h.anchors.delete(i);continue}
+    if((!open&&i!==8)||speed>Math.max(230,span(h.pts)*2.4)){h.anchors.delete(i);continue}
     if(!h.anchors.has(i))h.anchors.set(i,new Map())
     const map=h.anchors.get(i)
     // Keep the last point outside a narrow band. Slow sweeps still register.
     for(const s of strings){
      const side=p=>((p.x-s.a.x)*(s.b.y-s.a.y)-(p.y-s.a.y)*(s.b.x-s.a.x))/dist(s.a,s.b)
      const last=map.get(s)??a
-     if(Math.abs(side(b))<3.4)continue
-     if(Math.abs(side(last))>=3.4&&crossing(last,b,s))play(s,Math.min(1,.4+speed/60),b)
-     map.set(s,b)
+     if(crossing(last,b,s)||crossing(prev.raw?.[i]??a,h.raw[i],s)){
+      play(s,Math.min(1,.5+speed/60),b);map.set(s,b);continue
+     }
+     if(Math.abs(side(b))>=1.5)map.set(s,b)
     }
    }
   }
